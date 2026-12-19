@@ -1,14 +1,6 @@
 {
   "crons": [
     {
-      "path": "/api/v1/cron/sla-warnings",
-      "schedule": "*/2 * * * *"
-    },
-    {
-      "path": "/api/v1/cron/process-escalations",
-      "schedule": "*/5 * * * *"
-    },
-    {
       "path": "/api/v1/cron/weekly-digest",
       "schedule": "0 9 * * 1"
     },
@@ -19,26 +11,6 @@
     {
       "path": "/api/v1/cron/data-retention",
       "schedule": "0 4 * * *"
-    },
-    {
-      "path": "/api/v1/cron/process-webhooks",
-      "schedule": "* * * * *"
-    },
-    {
-      "path": "/api/v1/cron/check-calendar-ooo",
-      "schedule": "*/15 * * * *"
-    },
-    {
-      "path": "/api/v1/cron/error-rate-check",
-      "schedule": "*/5 * * * *"
-    },
-    {
-      "path": "/api/v1/cron/delegation-reminders",
-      "schedule": "0 * * * *"
-    },
-    {
-      "path": "/api/v1/cron/tweet-scheduler",
-      "schedule": "*/5 * * * *"
     }
   ]
 }
