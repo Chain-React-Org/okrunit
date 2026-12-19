@@ -1,0 +1,67 @@
+name: scheduled-crons
+
+# Vercel Hobby only allows cron jobs that run at most once a day. Every
+# sub-daily job is listed in .github/cron-schedule.json (schedule -> paths)
+# and invoked here with the same "Authorization: Bearer $CRON_SECRET" header
+# Vercel Cron sends. Daily jobs stay in vercel.json.
+#
+# Setup (repository secrets): CRON_TARGET_URL (e.g. https://example.com, no
+# trailing slash) and CRON_SECRET (same value as the Vercel env var). Until
+# both are set every run exits 0 without calling anything.
+#
+# The schedule list below MUST match the keys in .github/cron-schedule.json.
+# GitHub runs scheduled workflows on the default branch only, and may delay
+# them by several minutes under load.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "*/15 * * * *"
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      schedule:
+        description: "Schedule key from .github/cron-schedule.json to run now"
+        required: true
+        default: "*/5 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-crons-${{ github.event.schedule || inputs.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  invoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CRON_TARGET_URL: ${{ secrets.CRON_TARGET_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SCHEDULE: ${{ github.event.schedule || inputs.schedule }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/cron-schedule.json
+          sparse-checkout-cone-mode: false
+
+      - name: Invoke cron endpoints for this schedule
+        run: |
+          if [ -z "$CRON_TARGET_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_TARGET_URL or CRON_SECRET is not set; skipping."
+            exit 0
+          fi
+          paths=$(jq -r --arg s "$SCHEDULE" '.[$s] // [] | .[]' .github/cron-schedule.json)
+          if [ -z "$paths" ]; then
+            echo "::warning::No paths configured for schedule '$SCHEDULE'."
+            exit 0
+          fi
+          failed=0
+          for p in $paths; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 70 \
+              -H "Authorization: Bearer $CRON_SECRET" "${CRON_TARGET_URL%/}$p" || echo 000)
+            echo "$p -> HTTP $code"
+            case "$code" in 2*) ;; *) failed=1 ;; esac
+          done
+          exit $failed

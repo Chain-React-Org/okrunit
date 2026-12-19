@@ -1,0 +1,15 @@
+{
+  "*/5 * * * *": [
+    "/api/v1/cron/process-webhooks",
+    "/api/v1/cron/sla-warnings",
+    "/api/v1/cron/process-escalations",
+    "/api/v1/cron/error-rate-check",
+    "/api/v1/cron/tweet-scheduler"
+  ],
+  "*/15 * * * *": [
+    "/api/v1/cron/check-calendar-ooo"
+  ],
+  "0 * * * *": [
+    "/api/v1/cron/delegation-reminders"
+  ]
+}
